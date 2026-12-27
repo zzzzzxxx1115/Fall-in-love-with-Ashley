@@ -1,27 +1,43 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ᅠᅠᅠᅠᅠᅠᅠᅠᅠᅠ</title>
+<meta name="theme-color" content="#0b0b0e">
+<title>挚爱厄什栗</title>
+
 <style>
   :root {
     --bg: #0b0b0e;
     --text: #e8e6df;
     --gap: 2px;
-    --font-cjk: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-cjk: "Noto Sans CJK SC", "Source Han Sans SC",
+      "PingFang SC", "Microsoft YaHei", sans-serif;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+  }
+
   body {
-    background: var(--bg); color: var(--text);
+    background: var(--bg);
+    color: var(--text);
     font-family: var(--font-cjk);
     overflow: hidden;
-    -webkit-user-select: none; user-select: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   #stage {
-    position: fixed; inset: 0;
+    position: fixed;
+    inset: 0;
     overflow: hidden;
     perspective: 1200px;
     perspective-origin: 50% 40%;
@@ -30,21 +46,25 @@
 
   #wall {
     position: absolute;
-    left: 0; top: 0;
+    left: 0;
+    top: 0;
     transform-style: preserve-3d;
     transform-origin: 50% 50%;
     cursor: grab;
     touch-action: none;
     will-change: transform;
   }
-  #wall.dragging { cursor: grabbing; }
 
-  /* 卡片：图片未加载前显示占位色块，加载后淡入 */
+  #wall.dragging {
+    cursor: grabbing;
+  }
+
+  /* 图片卡片 */
   .tile {
     position: absolute;
     overflow: hidden;
     border-radius: 4px;
-    background: #1a1a22;
+    background: #252530;
     cursor: pointer;
     transition:
       left .28s cubic-bezier(.22,1,.36,1),
@@ -56,35 +76,61 @@
     outline: 0 solid rgba(255,255,255,.55);
     will-change: left, top, width, height;
   }
+
   .tile img {
-    width: 100%; height: 100%;
-    object-fit: cover; display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
     pointer-events: none;
     opacity: 0;
     transition: opacity .35s, transform .28s;
   }
-  .tile img.loaded { opacity: 1; }
-  .tile:hover img { transform: scale(1.04); }
+
+  .tile img.loaded {
+    opacity: 1;
+  }
+
+  .tile img.error {
+    opacity: 0;
+  }
+
+  .tile:hover img {
+    transform: scale(1.04);
+  }
+
   .tile.expanded {
     outline-width: 2px;
     outline-color: rgba(255,255,255,.55);
     box-shadow: 0 18px 40px -14px rgba(0,0,0,.9);
     z-index: 10;
   }
+
   .tile .label {
-    position: absolute; left: 0; right: 0; bottom: 0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
     padding: 18px 6px 6px;
-    font-size: 10px; line-height: 1.25;
+    font-size: 10px;
+    line-height: 1.25;
     color: #fff;
     background: linear-gradient(to top, rgba(0,0,0,.82), transparent);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    opacity: 0; transition: opacity .2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity .2s;
     pointer-events: none;
   }
+
   .tile:hover .label,
-  .tile.expanded .label { opacity: 1; }
+  .tile.expanded .label {
+    opacity: 1;
+  }
 </style>
 </head>
+
 <body>
 
 <div id="stage">
@@ -92,46 +138,77 @@
 </div>
 
 <script>
- /* ============================================================
-    图片清单（18 张）
-    ============================================================ */
- const FILES = [
-   "01.webp",
-   "02.webp",
-   "03.jpg",
-   "04.jpg",
-   "05.jpg",
-   "06.jpg",
-   "07.jpg",
-   "08.jpg",
-   "09.jpg",
-   "10.jpg",
-   "11.jpg",
-   "12.png",
-   "13.png",
-   "14.png",
-   "15.webp",
-   "16.webp",
-   "17.png",
-   "18.jpg",
- ];
+/* ============================================================
+   图片清单（18 张）
+   图片必须放在 index.html 同一目录
+   ============================================================ */
+
+const FILES = [
+  "01.webp",
+  "02.webp",
+  "03.jpg",
+  "04.jpg",
+  "05.jpg",
+  "06.jpg",
+  "07.jpg",
+  "08.jpg",
+  "09.jpg",
+  "10.jpg",
+  "11.jpg",
+  "12.png",
+  "13.png",
+  "14.png",
+  "15.webp",
+  "16.webp",
+  "17.png",
+  "18.jpg"
+];
+
+/* ============================================================
+   图片地址与信息解析
+   ============================================================ */
 
 function parse(name) {
   const base = name.replace(/\.[^.]+$/, "");
   const m = base.match(/^《(.+?)》-(.+)$/);
-  if (m) return { title: m[1], artist: m[2] };
-  return { title: base, artist: "" };
+
+  if (m) {
+    return {
+      title: m[1],
+      artist: m[2]
+    };
+  }
+
+  return {
+    title: base,
+    artist: ""
+  };
 }
 
+// 自动适配 GitHub Pages 项目路径
 const items = FILES.map((name, i) => {
   const { title, artist } = parse(name);
-  return { id: i, name: title, subtitle: artist, coverUrl: encodeURI(name) };
+
+  return {
+    id: i,
+    name: title,
+    subtitle: artist,
+    coverUrl: new URL(
+      encodeURIComponent(name),
+      document.baseURI
+    ).href
+  };
 });
 
 /* ============================================================
    全局参数
    ============================================================ */
-const metrics = { cellSize: 44, gap: 2 };
+
+const metrics = {
+  cellSize: 44,
+  gap: 2
+};
+
 const getPitch = (m) => m.cellSize + m.gap;
 
 const SUPER = 8;
@@ -144,32 +221,41 @@ const stage = document.getElementById("stage");
 const wall = document.getElementById("wall");
 
 /* ============================================================
-   确定性随机（保证同一超级格每次布局一致）
+   确定性随机
    ============================================================ */
+
 function mulberry32(seed) {
   let a = seed >>> 0;
+
   return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
 function hashSuper(sx, sy) {
-  let v = Math.imul(sx, 0x9e3779b1) ^ Math.imul(sy, 0x85ebca6b);
+  let v = Math.imul(sx, 0x9e3779b1)
+        ^ Math.imul(sy, 0x85ebca6b);
+
   v = Math.imul(v ^ (v >>> 15), 0x2c1b3c6d);
   v ^= v >>> 12;
+
   return v >>> 0;
 }
 
 /* ============================================================
    超级格随机铺砖
    ============================================================ */
+
 const RANDOM_SIZES = [
   [2, 2], [2, 3], [3, 2], [3, 3],
   [2, 4], [4, 2], [3, 4], [4, 3],
-  [4, 4], [2, 2], [2, 3], [3, 2],
+  [4, 4], [2, 2], [2, 3], [3, 2]
 ];
 
 function generateSuperGrid(sx, sy) {
@@ -178,32 +264,55 @@ function generateSuperGrid(sx, sy) {
   const rects = [];
 
   function firstEmpty() {
-    for (let y = 0; y < SUPER; y++)
-      for (let x = 0; x < SUPER; x++)
-        if (!grid[y * SUPER + x]) return [x, y];
+    for (let y = 0; y < SUPER; y++) {
+      for (let x = 0; x < SUPER; x++) {
+        if (!grid[y * SUPER + x]) {
+          return [x, y];
+        }
+      }
+    }
+
     return null;
   }
+
   function canPlace(x, y, w, h) {
-    if (x + w > SUPER || y + h > SUPER) return false;
-    for (let yy = y; yy < y + h; yy++)
-      for (let xx = x; xx < x + w; xx++)
-        if (grid[yy * SUPER + xx]) return false;
+    if (x + w > SUPER || y + h > SUPER) {
+      return false;
+    }
+
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
+        if (grid[yy * SUPER + xx]) {
+          return false;
+        }
+      }
+    }
+
     return true;
   }
+
   function place(x, y, w, h) {
-    for (let yy = y; yy < y + h; yy++)
-      for (let xx = x; xx < x + w; xx++)
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
         grid[yy * SUPER + xx] = 1;
+      }
+    }
   }
 
   while (true) {
     const cell = firstEmpty();
+
     if (!cell) break;
+
     const [x, y] = cell;
     let placed = false;
+
     const start = Math.floor(rand() * RANDOM_SIZES.length);
+
     for (let k = 0; k < RANDOM_SIZES.length; k++) {
-      const [w, h] = RANDOM_SIZES[(start + k) % RANDOM_SIZES.length];
+      const [w, h] =
+        RANDOM_SIZES[(start + k) % RANDOM_SIZES.length];
+
       if (canPlace(x, y, w, h)) {
         place(x, y, w, h);
         rects.push({ x, y, w, h });
@@ -211,44 +320,58 @@ function generateSuperGrid(sx, sy) {
         break;
       }
     }
+
     if (!placed) {
       place(x, y, 1, 1);
       rects.push({ x, y, w: 1, h: 1 });
     }
   }
+
   return rects;
 }
 
 const superCache = new Map();
+
 function getSuperGrid(sx, sy) {
   const key = sx + ":" + sy;
-  if (superCache.has(key)) return superCache.get(key);
+
+  if (superCache.has(key)) {
+    return superCache.get(key);
+  }
+
   const rects = generateSuperGrid(sx, sy);
   superCache.set(key, rects);
+
   return rects;
 }
 
 /* ============================================================
    状态
    ============================================================ */
+
 const state = {
   dx: 0,
   dy: 0,
   tiles: new Map(),
   expanded: null,
-  building: false,   // 是否正在惰性补砖
-  pending: null,     // 待处理的最新视口范围
+  building: false,
+  pending: null
 };
 
 /* ============================================================
    内容分配
    ============================================================ */
+
 function hashWorld(wx, wy) {
-  let v = Math.imul(wx, 0x9e3779b1) ^ Math.imul(wy, 0x85ebca6b);
+  let v = Math.imul(wx, 0x9e3779b1)
+        ^ Math.imul(wy, 0x85ebca6b);
+
   v = Math.imul(v ^ (v >>> 15), 0x2c1b3c6d);
   v ^= v >>> 12;
+
   return v >>> 0;
 }
+
 function itemForWorld(wx, wy) {
   return items[hashWorld(wx, wy) % items.length];
 }
@@ -256,104 +379,179 @@ function itemForWorld(wx, wy) {
 /* ============================================================
    卡片几何
    ============================================================ */
+
 function applyWorldRect(el, wx, wy, w, h) {
   const pitch = getPitch(metrics);
+
   el.style.left = (wx * pitch) + "px";
   el.style.top = (wy * pitch) + "px";
-  el.style.width = (w * pitch - metrics.gap) + "px";
-  el.style.height = (h * pitch - metrics.gap) + "px";
+
+  el.style.width =
+    (w * pitch - metrics.gap) + "px";
+
+  el.style.height =
+    (h * pitch - metrics.gap) + "px";
 }
 
 /* ============================================================
-   创建卡片（仅创建 DOM 和空壳，图片懒加载）
+   创建卡片
    ============================================================ */
+
 function buildTile(sx, sy, idx, r) {
   const wx = sx * SUPER + r.x;
   const wy = sy * SUPER + r.y;
+
   const item = itemForWorld(wx, wy);
 
   const el = document.createElement("div");
   el.className = "tile";
+
   applyWorldRect(el, wx, wy, r.w, r.h);
 
-  // 图片懒加载：只有进入视口才加载
+  // 创建图片
   const img = document.createElement("img");
+
   img.alt = item.name;
-  img.loading = "lazy";
   img.decoding = "async";
+
+  // 先监听，再设置 src
+  img.addEventListener("load", () => {
+    img.classList.add("loaded");
+  }, { once: true });
+
+  img.addEventListener("error", () => {
+    console.error(
+      "图片加载失败：",
+      item.coverUrl,
+      "请检查文件名、大小写和路径。"
+    );
+
+    img.classList.add("error");
+  }, { once: true });
+
+  // 不使用原生 lazy loading，
+  // 避免 3D 无限画布影响浏览器的懒加载判断
   img.src = item.coverUrl;
-  img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
+
   el.appendChild(img);
 
+  // 图片名称
   const label = document.createElement("div");
   label.className = "label";
   label.textContent = item.name;
+
   el.appendChild(label);
 
+  // 点击展开
   el.addEventListener("click", (e) => {
     e.stopPropagation();
+
     if (dragMoved) return;
+
     toggleExpand(sx, sy, idx);
   });
 
   wall.appendChild(el);
 
   const key = sx + ":" + sy + ":" + idx;
-  state.tiles.set(key, { el, wx, wy, ww: r.w, wh: r.h, sx, sy, idx });
+
+  state.tiles.set(key, {
+    el,
+    wx,
+    wy,
+    ww: r.w,
+    wh: r.h,
+    sx,
+    sy,
+    idx
+  });
 }
 
 /* ============================================================
    展开 / 收起
    ============================================================ */
+
 function toggleExpand(sx, sy, idx) {
-  if (state.expanded && state.expanded.sx === sx && state.expanded.sy === sy && state.expanded.idx === idx) {
+  if (
+    state.expanded &&
+    state.expanded.sx === sx &&
+    state.expanded.sy === sy &&
+    state.expanded.idx === idx
+  ) {
     closeExpand();
     return;
   }
+
   closeExpand();
 
   const key = sx + ":" + sy + ":" + idx;
   const self = state.tiles.get(key);
+
   if (!self) return;
 
-  const ox = self.wx, oy = self.wy;
-  applyWorldRect(self.el, ox, oy, CELLS_EXPANDED, CELLS_EXPANDED);
+  const ox = self.wx;
+  const oy = self.wy;
+
+  applyWorldRect(
+    self.el,
+    ox,
+    oy,
+    CELLS_EXPANDED,
+    CELLS_EXPANDED
+  );
+
   self.el.classList.add("expanded");
   self.el.style.zIndex = "10";
 
   const pitch = getPitch(metrics);
-  const ex0 = ox, ey0 = oy, ex1 = ox + CELLS_EXPANDED, ey1 = oy + CELLS_EXPANDED;
 
-  /* ---- 建立格子占用表（以世界格子坐标为单位）----
-     这样每张被推开的卡片都能找到"最近且真正空着"的位置，
-     不会出现多张卡片挤到同一处、互相叠压的情况。 */
+  const ex0 = ox;
+  const ey0 = oy;
+  const ex1 = ox + CELLS_EXPANDED;
+  const ey1 = oy + CELLS_EXPANDED;
+
   const cellKey = (x, y) => x + "," + y;
   const occ = new Set();
 
   state.tiles.forEach((t) => {
     if (t === self) return;
-    for (let yy = 0; yy < t.wh; yy++)
-      for (let xx = 0; xx < t.ww; xx++)
+
+    for (let yy = 0; yy < t.wh; yy++) {
+      for (let xx = 0; xx < t.ww; xx++) {
         occ.add(cellKey(t.wx + xx, t.wy + yy));
+      }
+    }
   });
 
-  // 展开区域本身也视为已占用
-  for (let yy = ey0; yy < ey1; yy++)
-    for (let xx = ex0; xx < ex1; xx++)
+  // 展开区域视为已占用
+  for (let yy = ey0; yy < ey1; yy++) {
+    for (let xx = ex0; xx < ex1; xx++) {
       occ.add(cellKey(xx, yy));
+    }
+  }
 
   const isFree = (x, y, w, h) => {
-    for (let yy = y; yy < y + h; yy++)
-      for (let xx = x; xx < x + w; xx++)
-        if (occ.has(cellKey(xx, yy))) return false;
+    for (let yy = y; yy < y + h; yy++) {
+      for (let xx = x; xx < x + w; xx++) {
+        if (occ.has(cellKey(xx, yy))) {
+          return false;
+        }
+      }
+    }
+
     return true;
   };
+
   const markUsed = (x, y, w, h, on) => {
-    for (let yy = y; yy < y + h; yy++)
+    for (let yy = y; yy < y + h; yy++) {
       for (let xx = x; xx < x + w; xx++) {
-        if (on) occ.add(cellKey(xx, yy));
-        else occ.delete(cellKey(xx, yy));
+        if (on) {
+          occ.add(cellKey(xx, yy));
+        } else {
+          occ.delete(cellKey(xx, yy));
+        }
       }
+    }
   };
 
   const pushed = [];
@@ -361,241 +559,425 @@ function toggleExpand(sx, sy, idx) {
 
   state.tiles.forEach((t) => {
     if (t === self) return;
-    if (!(t.wx < ex1 && t.wx + t.ww > ex0 && t.wy < ey1 && t.wy + t.wh > ey0)) return;
+
+    if (
+      !(t.wx < ex1 &&
+        t.wx + t.ww > ex0 &&
+        t.wy < ey1 &&
+        t.wy + t.wh > ey0)
+    ) {
+      return;
+    }
+
     overlaps.push(t);
   });
 
-  // 面积大的先安置，减少后续被挤得无处可去的概率
-  overlaps.sort((a, b) => (b.ww * b.wh) - (a.ww * a.wh));
+  overlaps.sort(
+    (a, b) => (b.ww * b.wh) - (a.ww * a.wh)
+  );
 
   overlaps.forEach((t) => {
-    // 先释放它自己的原占位，允许其他卡片补进来
     markUsed(t.wx, t.wy, t.ww, t.wh, false);
 
-    const range = CELLS_EXPANDED + Math.max(t.ww, t.wh) + 3;
-    let bestX = t.wx, bestY = t.wy, bestD = Infinity;
+    const range =
+      CELLS_EXPANDED + Math.max(t.ww, t.wh) + 3;
+
+    let bestX = t.wx;
+    let bestY = t.wy;
+    let bestD = Infinity;
+
     for (let dy2 = -range; dy2 <= range; dy2++) {
       for (let dx2 = -range; dx2 <= range; dx2++) {
         const d = Math.abs(dx2) + Math.abs(dy2);
+
         if (d === 0 || d >= bestD) continue;
-        const nx = t.wx + dx2, ny = t.wy + dy2;
+
+        const nx = t.wx + dx2;
+        const ny = t.wy + dy2;
+
         if (isFree(nx, ny, t.ww, t.wh)) {
-          bestD = d; bestX = nx; bestY = ny;
+          bestD = d;
+          bestX = nx;
+          bestY = ny;
         }
       }
     }
-    // 兜底：整圈都没空位就留在原地（仍是唯一占位，不会叠压别人）
-    if (bestD === Infinity) { bestX = t.wx; bestY = t.wy; }
+
+    if (bestD === Infinity) {
+      bestX = t.wx;
+      bestY = t.wy;
+    }
 
     markUsed(bestX, bestY, t.ww, t.wh, true);
 
-    const oldLeft = parseFloat(t.el.style.left) || (t.wx * pitch);
-    const oldTop = parseFloat(t.el.style.top) || (t.wy * pitch);
+    const oldLeft =
+      parseFloat(t.el.style.left) || (t.wx * pitch);
 
-    pushed.push({ el: t.el, left: oldLeft, top: oldTop });
+    const oldTop =
+      parseFloat(t.el.style.top) || (t.wy * pitch);
+
+    pushed.push({
+      el: t.el,
+      left: oldLeft,
+      top: oldTop
+    });
+
     t.el.style.left = (bestX * pitch) + "px";
     t.el.style.top = (bestY * pitch) + "px";
   });
 
-  state.expanded = { sx, sy, idx, pushed };
+  state.expanded = {
+    sx,
+    sy,
+    idx,
+    pushed
+  };
 }
 
 function closeExpand() {
   if (!state.expanded) return;
+
   const { sx, sy, idx, pushed } = state.expanded;
-  const self = state.tiles.get(sx + ":" + sy + ":" + idx);
+
+  const self = state.tiles.get(
+    sx + ":" + sy + ":" + idx
+  );
+
   if (self) {
-    applyWorldRect(self.el, self.wx, self.wy, self.ww, self.wh);
+    applyWorldRect(
+      self.el,
+      self.wx,
+      self.wy,
+      self.ww,
+      self.wh
+    );
+
     self.el.classList.remove("expanded");
     self.el.style.zIndex = "";
   }
+
   pushed.forEach(({ el, left, top }) => {
     el.style.left = left + "px";
     el.style.top = top + "px";
     el.style.zIndex = "";
   });
+
   state.expanded = null;
 }
 
 /* ============================================================
-   无限覆盖（惰性补砖）
-   687 张图一次性建 DOM 会卡死。这里用 requestIdleCallback 分批创建，
-   每次空闲时间最多建 N 张；拖动时只创建最小可见范围，避免掉帧。
+   无限覆盖：惰性补砖
    ============================================================ */
-const BUILD_BATCH = 24; // 每批最多创建多少张
+
+const BUILD_BATCH = 24;
 
 function collectNeeded() {
   const pitch = getPitch(metrics);
   const superPx = SUPER * pitch;
+
   const w = window.innerWidth;
   const h = window.innerHeight;
+
   const worldH = h / TILT_COS;
 
   const centerX = state.dx + w / 2;
   const centerY = state.dy + worldH / 2;
 
-  // 可见范围多留 1 圈超级格缓冲，减少快速拖动时的等待
-  const fromSX = Math.floor((centerX - w / 2) / superPx) - 1;
-  const toSX   = Math.floor((centerX + w / 2) / superPx) + 1;
-  const fromSY = Math.floor((centerY - worldH / 2) / superPx) - 1;
-  const toSY   = Math.floor((centerY + worldH / 2) / superPx) + 1;
+  const fromSX =
+    Math.floor((centerX - w / 2) / superPx) - 1;
+
+  const toSX =
+    Math.floor((centerX + w / 2) / superPx) + 1;
+
+  const fromSY =
+    Math.floor((centerY - worldH / 2) / superPx) - 1;
+
+  const toSY =
+    Math.floor((centerY + worldH / 2) / superPx) + 1;
 
   const neededSupers = new Set();
   const neededTiles = [];
+
   for (let sy = fromSY; sy <= toSY; sy++) {
     for (let sx = fromSX; sx <= toSX; sx++) {
       const sk = sx + ":" + sy;
+
       neededSupers.add(sk);
+
       const rects = getSuperGrid(sx, sy);
+
       rects.forEach((r, idx) => {
         const tk = sx + ":" + sy + ":" + idx;
-        if (!state.tiles.has(tk)) neededTiles.push({ sx, sy, idx, r });
+
+        if (!state.tiles.has(tk)) {
+          neededTiles.push({
+            sx,
+            sy,
+            idx,
+            r
+          });
+        }
       });
     }
   }
-  return { neededSupers, neededTiles };
+
+  return {
+    neededSupers,
+    neededTiles
+  };
+}
+
+function scheduleIdle(fn) {
+  if ("requestIdleCallback" in window) {
+    requestIdleCallback(fn, { timeout: 200 });
+  } else {
+    setTimeout(fn, 16);
+  }
 }
 
 function buildBatch(tasks) {
-  if (state.building) return;
-  if (!tasks.length) return;
+  if (state.building || !tasks.length) return;
 
   state.building = true;
 
   let i = 0;
+
   function step() {
-    if (i >= tasks.length) {
-      state.building = false;
-      return;
-    }
     const end = Math.min(i + BUILD_BATCH, tasks.length);
+
     for (; i < end; i++) {
       const { sx, sy, idx, r } = tasks[i];
+
       const tk = sx + ":" + sy + ":" + idx;
-      if (!state.tiles.has(tk)) buildTile(sx, sy, idx, r);
+
+      if (!state.tiles.has(tk)) {
+        buildTile(sx, sy, idx, r);
+      }
     }
-    // 还有剩余就继续在空闲时间建
+
     if (i < tasks.length) {
       scheduleIdle(step);
     } else {
       state.building = false;
+
+      // 如果用户在建砖过程中移动了视口，重新检查
+      if (state.pending) {
+        state.pending = null;
+        ensureCoverage();
+      }
     }
   }
-
-  const scheduleIdle = (fn) => {
-    if ("requestIdleCallback" in window) {
-      requestIdleCallback(fn, { timeout: 200 });
-    } else {
-      setTimeout(fn, 16);
-    }
-  };
 
   scheduleIdle(step);
 }
 
 function ensureCoverage() {
-  const { neededSupers, neededTiles } = collectNeeded();
-
-  // 若展开的卡片即将被回收，先完整收起，避免被推开的卡片永久偏移
-  if (state.expanded) {
-    const ek = state.expanded.sx + ":" + state.expanded.sy;
-    if (!neededSupers.has(ek)) closeExpand();
+  if (state.building) {
+    state.pending = true;
+    return;
   }
 
-  // 先删掉不可见超级格里的卡片，立即释放 DOM 和图片请求
+  const {
+    neededSupers,
+    neededTiles
+  } = collectNeeded();
+
+  // 展开卡片即将被回收时先收起
+  if (state.expanded) {
+    const ek =
+      state.expanded.sx + ":" + state.expanded.sy;
+
+    if (!neededSupers.has(ek)) {
+      closeExpand();
+    }
+  }
+
+  // 清理不可见区域
   for (const [tk, t] of state.tiles) {
     const sk = t.sx + ":" + t.sy;
+
     if (!neededSupers.has(sk)) {
-      if (state.expanded && state.expanded.sx === t.sx && state.expanded.sy === t.sy && state.expanded.idx === t.idx) {
+      if (
+        state.expanded &&
+        state.expanded.sx === t.sx &&
+        state.expanded.sy === t.sy &&
+        state.expanded.idx === t.idx
+      ) {
         state.expanded = null;
       }
+
       t.el.remove();
       state.tiles.delete(tk);
     }
   }
 
-  // 再分批补砖
+  // 分批创建新卡片
   buildBatch(neededTiles);
 }
 
 /* ============================================================
    应用平移 + 倾斜
    ============================================================ */
+
 function applyPan() {
   wall.style.transform =
     "rotateX(" + TILT_X_DEG + "deg) " +
-    "translate(" + (-state.dx) + "px, " + (-state.dy) + "px)";
+    "translate(" + (-state.dx) + "px, " +
+    (-state.dy) + "px)";
+
   ensureCoverage();
 }
 
 /* ============================================================
-   交互
+   拖动交互
    ============================================================ */
+
 let dragging = false;
 let dragMoved = false;
-let startX = 0, startY = 0, baseDx = 0, baseDy = 0;
+
+let startX = 0;
+let startY = 0;
+
+let baseDx = 0;
+let baseDy = 0;
 
 wall.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
+
   dragging = true;
   dragMoved = false;
-  startX = e.clientX; startY = e.clientY;
-  baseDx = state.dx; baseDy = state.dy;
+
+  startX = e.clientX;
+  startY = e.clientY;
+
+  baseDx = state.dx;
+  baseDy = state.dy;
+
   wall.classList.add("dragging");
-  try { wall.setPointerCapture(e.pointerId); } catch (_) {}
+
+  try {
+    wall.setPointerCapture(e.pointerId);
+  } catch (_) {}
 });
 
 wall.addEventListener("pointermove", (e) => {
   if (!dragging) return;
+
   const mx = e.clientX - startX;
   const my = e.clientY - startY;
-  if (Math.abs(mx) + Math.abs(my) > 4) dragMoved = true;
+
+  if (Math.abs(mx) + Math.abs(my) > 4) {
+    dragMoved = true;
+  }
+
   state.dx = baseDx - mx;
   state.dy = baseDy - my / TILT_COS;
+
   applyPan();
 });
 
 wall.addEventListener("pointerup", (e) => {
   if (!dragging) return;
+
+  dragging = false;
+
+  wall.classList.remove("dragging");
+
+  try {
+    wall.releasePointerCapture(e.pointerId);
+  } catch (_) {}
+
+  // 延迟重置，防止拖动结束时触发点击
+  setTimeout(() => {
+    dragMoved = false;
+  }, 50);
+});
+
+wall.addEventListener("pointercancel", () => {
   dragging = false;
   wall.classList.remove("dragging");
-  try { wall.releasePointerCapture(e.pointerId); } catch (_) {}
+
+  setTimeout(() => {
+    dragMoved = false;
+  }, 50);
 });
+
+/* ============================================================
+   鼠标滚轮移动
+   ============================================================ */
 
 wall.addEventListener("wheel", (e) => {
   e.preventDefault();
+
   state.dx += e.deltaX;
   state.dy += e.deltaY / TILT_COS;
+
   applyPan();
-}, { passive: false });
+}, {
+  passive: false
+});
+
+/* ============================================================
+   触摸交互
+   ============================================================ */
 
 wall.addEventListener("touchstart", (e) => {
-  if (e.touches.length > 1) e.preventDefault();
-}, { passive: false });
+  if (e.touches.length > 1) {
+    e.preventDefault();
+  }
+}, {
+  passive: false
+});
+
 wall.addEventListener("touchmove", (e) => {
-  if (e.touches.length > 1) e.preventDefault();
-}, { passive: false });
+  if (e.touches.length > 1) {
+    e.preventDefault();
+  }
+}, {
+  passive: false
+});
+
+/* ============================================================
+   点击空白区域关闭展开
+   ============================================================ */
 
 document.addEventListener("click", (e) => {
   if (dragMoved) return;
-  if (!e.target.closest(".tile")) closeExpand();
+
+  if (!e.target.closest(".tile")) {
+    closeExpand();
+  }
 });
 
 /* ============================================================
    启动
    ============================================================ */
+
 function start() {
   state.dx = -window.innerWidth / 2;
   state.dy = -window.innerHeight / 2;
+
   applyPan();
 }
+
 start();
 
+/* ============================================================
+   窗口尺寸变化
+   ============================================================ */
+
 let resizeTimer = null;
+
 window.addEventListener("resize", () => {
-  if (resizeTimer) clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(ensureCoverage, 150);
+  if (resizeTimer) {
+    clearTimeout(resizeTimer);
+  }
+
+  resizeTimer = setTimeout(() => {
+    ensureCoverage();
+  }, 150);
 });
+
 </script>
 </body>
 </html>
